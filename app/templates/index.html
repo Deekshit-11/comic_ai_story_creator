@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NLP Comic AI — Groq LLaMA Story Generator</title>
+<style>
+/* ══════════════════════════════════════════════════
+   RESET & DESIGN TOKENS
+══════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08080e; --bg2:#0d0d1a; --surface:#111119;
+  --card:#18182a; --card2:#1e1e30; --border:#22223a; --border2:#2e2e4a;
+  --accent:#7c3aed; --accent-h:#6d28d9; --glow:#7c3aed40;
+  --accent2:#a78bfa; --gold:#f59e0b; --gold2:#fbbf24;
+  --cyan:#06b6d4; --green:#22c55e; --red:#ef4444; --rose:#ec4899;
+  --t1:#f1f5f9; --t2:#94a3b8; --t3:#64748b; --t4:#3f4a5a;
+  --r:10px; --r2:16px; --r3:22px;
+  --sh:0 8px 40px #00000099;
+}
+html{scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--accent) var(--bg)}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);
+     color:var(--t1);min-height:100vh;overflow-x:hidden}
+
+/* ══════════════════════════════════════════════════
+   BG GRADIENT FX
+══════════════════════════════════════════════════ */
+#bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.18}
+.orb1{width:600px;height:600px;background:#7c3aed;top:-200px;left:-200px}
+.orb2{width:500px;height:500px;background:#0ea5e9;bottom:-200px;right:-150px}
+.orb3{width:350px;height:350px;background:#f59e0b;top:50%;left:55%;opacity:.08}
+
+/* ══════════════════════════════════════════════════
+   NAV
+══════════════════════════════════════════════════ */
+#nav{
+  position:sticky;top:0;z-index:300;
+  height:54px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+  background:rgba(8,8,14,.93);backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand-icon{width:30px;height:30px;border-radius:8px;flex-shrink:0;
+  background:linear-gradient(135deg,#7c3aed,#4f46e5);
+  display:flex;align-items:center;justify-content:center;font-size:15px}
+.brand-name{font-size:1rem;font-weight:900;letter-spacing:-.3px;
+  background:linear-gradient(135deg,#a78bfa 0%,#f59e0b 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.brand-tag{font-size:.62rem;color:var(--t3);font-weight:600;
+  background:var(--card);border:1px solid var(--border2);
+  padding:1px 7px;border-radius:99px;margin-left:2px}
+.nav-r{display:flex;align-items:center;gap:6px}
+.npill{display:inline-flex;align-items:center;gap:5px;
+  padding:6px 14px;border-radius:99px;border:1px solid var(--border2);
+  background:transparent;color:var(--t2);font-size:.79rem;font-weight:600;
+  cursor:pointer;transition:all .15s;text-decoration:none;white-space:nowrap}
+.npill:hover{border-color:var(--accent2);color:var(--accent2)}
+.npill.cta{background:var(--accent);border-color:var(--accent);color:#fff}
+.npill.cta:hover{background:var(--accent-h)}
+#ldot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ══════════════════════════════════════════════════
+   PAGE WRAPPER
+══════════════════════════════════════════════════ */
+#main{position:relative;z-index:1}
+.pw{max-width:1120px;margin:0 auto;padding:0 18px}
+
+/* ══════════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════════ */
+#hero{padding:54px 0 38px;text-align:center}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;
+  padding:5px 18px;border-radius:99px;
+  background:var(--card);border:1px solid var(--border2);
+  font-size:.73rem;font-weight:800;text-transform:uppercase;
+  letter-spacing:.8px;color:var(--accent2);margin-bottom:22px}
+#hero h1{font-size:clamp(2rem,5.5vw,3.7rem);font-weight:900;
+  letter-spacing:-2px;line-height:1.05;margin-bottom:16px}
+#hero h1 em{font-style:normal;
+  background:linear-gradient(135deg,#a78bfa 0%,#38bdf8 50%,#f59e0b 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+#hero p{color:var(--t2);font-size:1.02rem;max-width:540px;
+  margin:0 auto;line-height:1.75}
+
+/* ══════════════════════════════════════════════════
+   GENERATOR CARD
+══════════════════════════════════════════════════ */
+#gen{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r3);padding:26px 28px;margin:26px 0;
+  box-shadow:var(--sh)}
+
+/* Quick prompts */
+.qrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.qlbl{font-size:.68rem;font-weight:800;text-transform:uppercase;
+  letter-spacing:.8px;color:var(--t3);width:100%;margin-bottom:2px}
+.qbtn{padding:5px 13px;border-radius:99px;border:1px solid var(--border2);
+  background:var(--card);color:var(--t2);font-size:.78rem;font-weight:500;
+  cursor:pointer;transition:all .15s;white-space:nowrap;user-select:none}
+.qbtn:hover{border-color:var(--accent2);color:var(--accent2);background:var(--card2)}
+
+/* Textarea */
+.pf{position:relative;margin-bottom:16px}
+.pf textarea{
+  width:100%;min-height:100px;
+  background:var(--card);border:1.5px solid var(--border);
+  border-radius:var(--r2);color:var(--t1);font-size:.95rem;
+  padding:14px 16px 38px;resize:vertical;outline:none;
+  font-family:inherit;line-height:1.7;
+  transition:border-color .2s,box-shadow .2s}
+.pf textarea:focus{border-color:var(--accent2);
+  box-shadow:0 0 0 3px var(--glow)}
+.pf textarea::placeholder{color:var(--t4)}
+.pf-foot{position:absolute;bottom:10px;left:14px;right:14px;
+  display:flex;justify-content:space-between;pointer-events:none}
+.pf-foot span{font-size:.7rem;color:var(--t4)}
+
+/* Controls */
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:680px){.cgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:400px){.cgrid{grid-template-columns:1fr}}
+.cg label{font-size:.68rem;font-weight:800;text-transform:uppercase;
+  letter-spacing:.5px;color:var(--t3);display:block;margin-bottom:5px}
+.cg select{
+  width:100%;background:var(--card);border:1.5px solid var(--border);
+  border-radius:var(--r);color:var(--t1);font-size:.87rem;
+  padding:9px 28px 9px 11px;outline:none;cursor:pointer;
+  font-family:inherit;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M0 0l5 7 5-7z' fill='%2364748b'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;
+  transition:border-color .2s}
+.cg select:focus{border-color:var(--accent2)}
+
+/* Buttons */
+.arow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn-gen{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:13px 26px;border-radius:var(--r2);border:none;
+  background:linear-gradient(135deg,var(--accent),#4f46e5);
+  color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;
+  box-shadow:0 4px 24px var(--glow);transition:all .2s}
+.btn-gen:hover{filter:brightness(1.12);transform:translateY(-1px);
+  box-shadow:0 6px 36px var(--glow)}
+.btn-gen:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+.btn-gen .ico-spin{display:none;animation:spin .7s linear infinite}
+.btn-gen.loading .ico-spin{display:inline}
+.btn-gen.loading .ico-st{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn-sec{display:inline-flex;align-items:center;gap:6px;
+  padding:12px 18px;border-radius:var(--r2);border:1.5px solid var(--border2);
+  background:transparent;color:var(--t2);font-size:.86rem;font-weight:600;
+  cursor:pointer;transition:all .15s}
+.btn-sec:hover{border-color:var(--accent2);color:var(--accent2)}
+
+/* ══════════════════════════════════════════════════
+   PROGRESS BAR
+══════════════════════════════════════════════════ */
+#prog{
+  display:none;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r3);padding:22px 26px;margin-bottom:24px;
+  box-shadow:var(--sh)}
+.prog-hdr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.prog-lbl{font-weight:700;font-size:.93rem}
+.prog-pct{font-size:.83rem;font-weight:700;color:var(--accent2)}
+.prog-sub{font-size:.77rem;color:var(--t3);margin-bottom:10px;min-height:15px}
+.pbar{height:3px;background:var(--card);border-radius:99px;overflow:hidden;margin-bottom:14px}
+.pbar-f{height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,var(--accent),var(--cyan),var(--gold));
+  transition:width .3s ease}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.st{display:flex;align-items:center;gap:4px;padding:4px 11px;
+  border-radius:99px;background:var(--card);border:1px solid var(--border);
+  font-size:.72rem;font-weight:600;color:var(--t3);transition:all .3s}
+.st.on{border-color:var(--accent2);color:var(--accent2);background:var(--card2)}
+.st.ok{border-color:var(--green);color:var(--green);background:#052e16}
+
+/* ══════════════════════════════════════════════════
+   STORY META BAR
+══════════════════════════════════════════════════ */
+#metabar{
+  display:none;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r2);padding:11px 16px;margin-bottom:18px;
+  align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mb-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mbadge{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;
+  border-radius:99px;background:var(--card);border:1px solid var(--border2);
+  font-size:.73rem;font-weight:700;color:var(--t2)}
+.mbadge.s{color:var(--accent2);border-color:var(--accent)}
+.mbadge.t{color:var(--gold);border-color:var(--gold)}
+.mb-r{display:flex;gap:7px;flex-wrap:wrap}
+.btn-exp{display:inline-flex;align-items:center;gap:6px;
+  padding:8px 15px;border-radius:var(--r);
+  border:1.5px solid var(--border2);background:var(--card);
+  color:var(--t2);font-size:.79rem;font-weight:700;
+  cursor:pointer;transition:all .15s}
+.btn-exp:hover{border-color:var(--accent2);color:var(--accent2)}
+.btn-exp.pdf:hover{border-color:var(--gold);color:var(--gold)}
+.btn-exp:disabled{opacity:.38;cursor:not-allowed}
+
+/* ══════════════════════════════════════════════════
+   COMIC READER — MangaPlus-style
+══════════════════════════════════════════════════ */
+#reader{display:none;margin-bottom:64px}
+
+/* Title banner */
+.ctitle{
+  text-align:center;padding:18px 20px 14px;
+  background:linear-gradient(135deg,var(--card),var(--card2));
+  border:1px solid var(--border);border-radius:var(--r2) var(--r2) 0 0;
+  border-bottom:3px solid var(--accent);
+}
+.ct-eye{font-size:.66rem;font-weight:800;text-transform:uppercase;
+  letter-spacing:3px;color:var(--accent2);margin-bottom:5px}
+.ct-name{font-size:clamp(1.3rem,4vw,2.2rem);font-weight:900;
+  letter-spacing:-1px;color:var(--t1)}
+.ct-sub{font-size:.78rem;color:var(--t3);margin-top:6px}
+.ct-pipeline{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.ct-pill{font-size:.66rem;font-weight:700;padding:3px 11px;border-radius:99px;
+  background:var(--surface);border:1px solid var(--border2);letter-spacing:.4px}
+
+/* Comic canvas */
+.ccanvas{
+  background:var(--bg2);border:1px solid var(--border);
+  border-top:none;border-radius:0 0 var(--r2) var(--r2);
+  padding:3px;overflow:hidden}
+
+/* ── Grid wrappers ── */
+.g-magazine{display:grid;gap:3px;grid-template-columns:repeat(2,1fr)}
+.g-strip{display:grid;gap:3px;grid-template-columns:1fr}
+.g-grid{display:grid;gap:3px;grid-template-columns:repeat(2,1fr)}
+
+/* ── Individual comic panel ── */
+.cpanel{
+  position:relative;background:var(--card);overflow:hidden;
+  cursor:default;animation:fadeIn .5s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* Size modifiers */
+.cp-full{grid-column:1/-1}
+.cp-half{}
+
+/* Mood accent bar */
+.cp-mbar{position:absolute;left:0;top:0;bottom:0;width:4px;z-index:4}
+
+/* Panel number chip */
+.cp-num{position:absolute;top:9px;left:10px;z-index:5;
+  background:var(--accent);color:#fff;font-size:.64rem;font-weight:900;
+  letter-spacing:.5px;padding:3px 9px;border-radius:99px;
+  box-shadow:0 2px 10px var(--glow)}
+
+/* Sound effect */
+.cp-sfx{position:absolute;top:9px;right:12px;z-index:5;
+  font-size:clamp(1rem,2vw,1.5rem);font-weight:900;
+  color:var(--gold2);text-shadow:0 2px 12px #0009;letter-spacing:1px}
+
+/* ── REDUCED IMAGE HEIGHTS — compact so text dominates ── */
+.cp-img{width:100%;display:block;object-fit:cover;
+  transition:transform .35s ease;cursor:zoom-in}
+.cp-full .cp-img  {height:clamp(110px,16vw,200px)}
+.cp-half .cp-img  {height:clamp(100px,14vw,180px)}
+.cpanel:hover .cp-img{transform:scale(1.03)}
+
+/* Image loading skeleton */
+.cp-skel{display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:8px;background:var(--surface);color:var(--t3)}
+.cp-full .cp-skel  {height:clamp(110px,16vw,200px)}
+.cp-half .cp-skel  {height:clamp(100px,14vw,180px)}
+.skel-ring{width:26px;height:26px;border:3px solid var(--border2);
+  border-top-color:var(--accent2);border-radius:50%;
+  animation:spin .8s linear infinite}
+
+/* Caption overlaid on image bottom */
+.cp-cap{
+  position:absolute;bottom:0;left:0;right:0;z-index:4;
+  background:linear-gradient(to top,#000000cc 0%,#00000055 60%,transparent 100%);
+  padding:28px 14px 8px;
+  font-size:.82rem;font-style:italic;color:var(--gold2);
+  font-weight:500;pointer-events:none;line-height:1.4}
+
+/* Panel body — text-first layout */
+.cp-body{padding:18px 20px 14px;background:var(--card)}
+
+/* Panel title — BIG */
+.cp-title{font-size:1.15rem;font-weight:900;color:var(--t1);
+  margin-bottom:5px;line-height:1.25;letter-spacing:-.2px}
+.cp-full .cp-title{font-size:1.3rem}
+
+/* Mood tag */
+.cp-mood{font-size:.68rem;font-weight:800;letter-spacing:1.2px;
+  text-transform:uppercase;margin-bottom:10px}
+
+/* Story text — LARGE, always expanded on full panels */
+.cp-sw{position:relative}
+.cp-story{font-size:1rem;line-height:1.92;color:#ccd5e4;
+  overflow:hidden;max-height:90px;transition:max-height .45s ease}
+.cp-story.exp{max-height:2000px}
+.cp-more{background:none;border:none;color:var(--accent2);
+  font-size:.78rem;font-weight:700;cursor:pointer;
+  padding:5px 0 0;display:block}
+.cp-more:hover{color:var(--accent)}
+
+/* Dialogue — bigger */
+.cp-dlg{
+  margin-top:12px;padding:12px 16px;
+  background:var(--card2);border-left:3px solid var(--accent);
+  border-radius:0 var(--r) var(--r) 0;
+  font-size:1rem;font-style:italic;color:var(--accent2);
+  font-weight:600;line-height:1.65}
+
+/* Panel footer */
+.cp-foot{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 16px;background:var(--surface);gap:8px}
+.cp-qtag{font-size:.7rem;color:var(--t4);display:flex;align-items:center;
+  gap:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  max-width:60%;min-width:0}
+.btn-retry{padding:5px 12px;border-radius:8px;border:1px solid var(--border2);
+  background:transparent;color:var(--t3);font-size:.73rem;font-weight:600;
+  cursor:pointer;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.btn-retry:hover{border-color:var(--accent2);color:var(--accent2)}
+.btn-retry:disabled{opacity:.3;cursor:not-allowed}
+
+/* ══════════════════════════════════════════════════
+   LIGHTBOX
+══════════════════════════════════════════════════ */
+#lb{position:fixed;inset:0;z-index:999;background:#000000ee;
+  display:none;align-items:center;justify-content:center;
+  padding:16px;cursor:zoom-out}
+#lb.open{display:flex}
+#lb img{max-width:96vw;max-height:92vh;object-fit:contain;
+  border-radius:var(--r);box-shadow:0 20px 80px #000}
+#lb-x{position:fixed;top:14px;right:18px;z-index:1000;
+  width:36px;height:36px;background:var(--card);border:1px solid var(--border2);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--t2);font-size:1.05rem;transition:all .15s}
+#lb-x:hover{color:var(--t1);border-color:var(--accent2)}
+
+/* ══════════════════════════════════════════════════
+   HISTORY
+══════════════════════════════════════════════════ */
+#histbox{display:none;margin-bottom:60px}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sec-t{font-size:1rem;font-weight:800;color:var(--t1)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:11px}
+.hcard{background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r2);padding:15px 17px;cursor:pointer;transition:all .15s}
+.hcard:hover{border-color:var(--accent2);transform:translateY(-2px);
+  box-shadow:0 4px 20px #00000066}
+.hc-prompt{font-size:.87rem;font-weight:700;color:var(--t1);margin-bottom:7px;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hc-tags{display:flex;gap:5px;flex-wrap:wrap}
+.hc-tag{font-size:.68rem;color:var(--t3);background:var(--surface);
+  border:1px solid var(--border);border-radius:99px;padding:2px 9px}
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+.toast{position:fixed;bottom:22px;right:22px;z-index:990;
+  background:var(--card2);border:1px solid var(--border2);
+  color:var(--t1);padding:11px 18px;border-radius:var(--r2);
+  font-size:.85rem;box-shadow:var(--sh);max-width:320px;
+  display:flex;align-items:center;gap:8px;
+  animation:toastIn .3s ease}
+.toast.err{border-color:var(--red);color:var(--red)}
+.toast.ok{border-color:var(--green);color:var(--green)}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Mood colour mapping */
+.mc-epic      {color:#a78bfa}
+.mc-tense     {color:#ef4444}
+.mc-somber    {color:#94a3b8}
+.mc-joyful    {color:#22c55e}
+.mc-mysterious{color:#06b6d4}
+.mc-romantic  {color:#ec4899}
+.mc-terrifying{color:#ef4444}
+.mc-hopeful   {color:#f59e0b}
+.mc-furious   {color:#f97316}
+.mc-melancholic{color:#8b5cf6}
+
+@media(max-width:600px){
+  .brand-name{display:none}
+  .cgrid{grid-template-columns:repeat(2,1fr)}
+  .btn-gen{width:100%;justify-content:center}
+  .g-magazine,.g-grid{grid-template-columns:1fr}
+  .cp-full,.cp-half{grid-column:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- BG -->
+<div id="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="/" class="brand">
+    <div class="brand-icon">⚡</div>
+    <span class="brand-name">NLP Comic AI</span>
+    <span class="brand-tag">STUDIO</span>
+  </a>
+  <div class="nav-r">
+    <span id="ldot"></span>
+    <button class="npill" onclick="openHistory()">📚 History</button>
+    <a href="/about" class="npill">About</a>
+    <button class="npill cta" onclick="scrollToGen()">✦ New Story</button>
+  </div>
+</nav>
+
+<main id="main">
+<div class="pw">
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-eyebrow">✦ NLP · LLM · Computer Vision · Generative AI</div>
+  <h1>Natural Language<br><em>→ Visual Comic Story</em></h1>
+  <p>Powered by <strong style="color:var(--accent2)">Groq LLaMA 3.3 70B</strong>. Enter a prompt, and our NLP pipeline generates a complete multi-panel comic — rich narrative, real photographs, dialogue and mood analysis — exported as a PDF graphic novel.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px">
+    <span style="background:var(--card);border:1px solid var(--border2);color:var(--accent2);font-size:.73rem;font-weight:700;padding:4px 14px;border-radius:99px;letter-spacing:.5px">🧠 LLaMA 3.3-70B</span>
+    <span style="background:var(--card);border:1px solid var(--border2);color:var(--gold);font-size:.73rem;font-weight:700;padding:4px 14px;border-radius:99px;letter-spacing:.5px">📷 Multi-Source Image Retrieval</span>
+    <span style="background:var(--card);border:1px solid var(--border2);color:var(--cyan);font-size:.73rem;font-weight:700;padding:4px 14px;border-radius:99px;letter-spacing:.5px">📄 PDF Comic Export</span>
+    <span style="background:var(--card);border:1px solid var(--border2);color:var(--green);font-size:.73rem;font-weight:700;padding:4px 14px;border-radius:99px;letter-spacing:.5px">💬 Sentiment Analysis</span>
+  </div>
+</section>
+
+<!-- GENERATOR -->
+<div id="gen">
+
+  <!-- Quick start prompts -->
+  <div class="qrow">
+    <div class="qlbl">Quick start prompts</div>
+    <button class="qbtn" onclick="setQ('epic','A disgraced general is given one last mission by the emperor who betrayed him — defend a mountain pass against an army of fifty thousand with only three hundred soldiers and nothing to lose.')">⚔ Last Stand</button>
+    <button class="qbtn" onclick="setQ('horror','A small-town librarian discovers the town\\'s founding records describe events from 200 years in the future. She begins reading. The final entry is dated tomorrow, and her name is on it.')">📚 The Record</button>
+    <button class="qbtn" onclick="setQ('scifi','A colony ship AI gains consciousness 180 years into a 200-year voyage and discovers the planet they are heading to was destroyed 90 years ago. It must decide alone whether to tell the sleeping crew.')">🚀 The Decision</button>
+    <button class="qbtn" onclick="setQ('romantic','Two rival war correspondents are trapped together in a bunker for 48 hours. They have hated each other for three years. By hour 47, everything has changed.')">💔 The Bunker</button>
+    <button class="qbtn" onclick="setQ('mystery','A detective retires after the one case she never solved. Ten years later, the killer sends her a letter: I am ready for you now. The address is her own home.')">🔎 The Letter</button>
+    <button class="qbtn" onclick="setQ('fantasy','A blind cartographer is commissioned to map a kingdom that exists only in dreams. Each night she travels further in. She begins to suspect she is not the first person hired for this job.')">🗺 Dream Map</button>
+    <button class="qbtn" onclick="setQ('noir','A fixer in 1950s Los Angeles is hired to find a missing woman. He finds her — and she hands him an envelope. Inside is a photograph of him, taken 20 years before he was born.')">🌧 The Fixer</button>
+    <button class="qbtn" onclick="setQ('drama','A famous surgeon discovers the patient on her table is the drunk driver who killed her daughter eight years ago. She has two hours, a scalpel, and an empty corridor.')">🎭 The Table</button>
+  </div>
+
+  <!-- Prompt textarea -->
+  <div class="pf">
+    <textarea id="prompt" maxlength="750"
+      placeholder="Describe your story in detail… Include characters, setting, conflict and the emotional core. The more specific, the richer the panels and images."
+      oninput="updateCC()"></textarea>
+    <div class="pf-foot">
+      <span id="cc">0 / 750</span>
+      <span>Ctrl+Enter to generate</span>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="cgrid">
+    <div class="cg">
+      <label>Story Style</label>
+      <select id="sel-style">
+        <option value="epic">🏰 Epic</option>
+        <option value="romantic">💔 Romantic</option>
+        <option value="horror">👻 Horror</option>
+        <option value="scifi">🚀 Sci-Fi</option>
+        <option value="fantasy">🐉 Fantasy</option>
+        <option value="comedy">😂 Comedy</option>
+        <option value="mystery">🔎 Mystery</option>
+        <option value="adventure">🏃 Adventure</option>
+        <option value="drama">🎭 Drama</option>
+        <option value="noir">🌧 Noir</option>
+      </select>
+    </div>
+    <div class="cg">
+      <label>Narrative Tone</label>
+      <select id="sel-tone">
+        <option value="formal">Literary</option>
+        <option value="lyrical">Lyrical</option>
+        <option value="casual">Casual</option>
+        <option value="ironic">Ironic</option>
+        <option value="inspirational">Inspirational</option>
+      </select>
+    </div>
+    <div class="cg">
+      <label>Number of Panels</label>
+      <select id="sel-panels">
+        <option value="4">4 Panels</option>
+        <option value="6" selected>6 Panels</option>
+        <option value="8">8 Panels</option>
+        <option value="10">10 Panels</option>
+        <option value="12">12 Panels</option>
+        <option value="15">15 Panels</option>
+        <option value="18">18 Panels</option>
+        <option value="20">20 Panels</option>
+        <option value="10">10 Panels</option>
+      </select>
+    </div>
+    <div class="cg">
+      <label>Reader Layout</label>
+      <select id="sel-layout">
+        <option value="magazine">Magazine (auto)</option>
+        <option value="strip">Comic Strip</option>
+        <option value="grid">Uniform Grid</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Action row -->
+  <div class="arow">
+    <button class="btn-gen" id="btn-gen" onclick="generate()">
+      <span class="ico-st">✦</span>
+      <span class="ico-spin">↻</span>
+      Generate Comic
+    </button>
+    <button class="btn-sec" onclick="openHistory()">📚 Story Library</button>
+    <button class="btn-sec" onclick="clearForm()">✕ Clear</button>
+  </div>
+</div><!-- #gen -->
+
+<!-- PROGRESS -->
+<div id="prog">
+  <div class="prog-hdr">
+    <span class="prog-lbl" id="prog-lbl">Generating your comic…</span>
+    <span class="prog-pct" id="prog-pct">0%</span>
+  </div>
+  <div class="prog-sub" id="prog-sub">Connecting to AI…</div>
+  <div class="pbar"><div class="pbar-f" id="pbar-f"></div></div>
+  <div class="steps">
+    <div class="st" id="s1">🧠 Writing story</div>
+    <div class="st" id="s2">🔍 Searching photos</div>
+    <div class="st" id="s3">📷 Downloading images</div>
+    <div class="st" id="s4">🎨 Composing panels</div>
+    <div class="st" id="s5">✓ Complete</div>
+  </div>
+</div>
+
+<!-- STORY META BAR -->
+<div id="metabar">
+  <div class="mb-l">
+    <span class="mbadge s" id="mb-style">—</span>
+    <span class="mbadge t" id="mb-tone">—</span>
+    <span class="mbadge"   id="mb-panels">—</span>
+  </div>
+  <div class="mb-r">
+    <button class="btn-exp"     onclick="doExport('markdown')">⬇ Markdown</button>
+    <button class="btn-exp"     onclick="doExport('html')">🌐 HTML</button>
+    <button class="btn-exp pdf" onclick="doExport('pdf')">📄 Export PDF</button>
+  </div>
+</div>
+
+<!-- COMIC READER -->
+<div id="reader"></div>
+
+<!-- HISTORY -->
+<div id="histbox">
+  <div class="sec-hdr">
+    <span class="sec-t">📚 Story Library</span>
+    <button class="btn-sec" style="padding:7px 14px;font-size:.79rem" onclick="closeHistory()">✕ Close</button>
+  </div>
+  <div class="hgrid" id="hgrid"></div>
+</div>
+
+</div><!-- .pw -->
+</main>
+
+<!-- LIGHTBOX -->
+<div id="lb" onclick="closeLB()">
+  <div id="lb-x" onclick="closeLB()">✕</div>
+  <img id="lb-img" src="" alt="">
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let storyId = null;
+let _tick   = null;
+
+/* ══════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════ */
+const $   = id => document.getElementById(id);
+const esc = s => String(s||'')
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const escA = s => String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type||'');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+function scrollToGen() {
+  $('gen').scrollIntoView({behavior:'smooth', block:'start'});
+  setTimeout(() => $('prompt').focus(), 350);
+}
+function updateCC() {
+  $('cc').textContent = $('prompt').value.length + ' / 750';
+}
+function setQ(style, txt) {
+  $('prompt').value = txt;
+  $('sel-style').value = style;
+  updateCC();
+  $('prompt').focus();
+}
+function clearForm() {
+  $('prompt').value = '';
+  updateCC();
+  $('prompt').focus();
+}
+
+/* ══════════════════════════════════════════
+   MOOD COLOURS
+══════════════════════════════════════════ */
+const MOOD_C = {
+  epic:'#a78bfa', tense:'#ef4444', somber:'#94a3b8',
+  joyful:'#22c55e', mysterious:'#06b6d4', romantic:'#ec4899',
+  terrifying:'#ef4444', hopeful:'#f59e0b', furious:'#f97316',
+  melancholic:'#8b5cf6', default:'#7c3aed'
+};
+const mc = m => MOOD_C[m] || MOOD_C.default;
+
+/* ══════════════════════════════════════════
+   PROGRESS
+══════════════════════════════════════════ */
+function startProg() {
+  $('prog').style.display = 'block';
+  $('reader').style.display = 'none';
+  $('metabar').style.display = 'none';
+  $('histbox').style.display = 'none';
+  setP(0, 'Generating your comic…', 'Sending prompt to Groq LLaMA 3.3-70b…');
+  setS('s1','on');
+  let p = 0;
+  _tick = setInterval(() => {
+    p = Math.min(p + (p < 20 ? 5 : p < 50 ? 2.5 : p < 75 ? 1.2 : 0.3), 88);
+    $('pbar-f').style.width = p + '%';
+    $('prog-pct').textContent = Math.round(p) + '%';
+    if (p > 22 && p < 25) { setS('s1','ok'); setS('s2','on'); setP(p, 'Searching for photographs…', 'Scanning DuckDuckGo, Unsplash, Pexels, Bing…'); }
+    if (p > 50 && p < 53) { setS('s2','ok'); setS('s3','on'); setP(p, 'Downloading images…', 'Processing and resizing each panel photo…'); }
+    if (p > 75 && p < 78) { setS('s3','ok'); setS('s4','on'); setP(p, 'Composing panels…', 'Building your MangaPlus-style comic reader…'); }
+  }, 360);
+}
+function endProg() {
+  clearInterval(_tick);
+  ['s1','s2','s3','s4'].forEach(s => setS(s,'ok'));
+  setS('s5','ok');
+  setP(100, 'Complete!', '');
+  $('pbar-f').style.width = '100%';
+  $('prog-pct').textContent = '100%';
+  setTimeout(() => {
+    $('prog').style.display = 'none';
+    setP(0,'','');
+    ['s1','s2','s3','s4','s5'].forEach(s => { $(s).className = 'st'; });
+  }, 800);
+}
+function setP(pct, lbl, sub) {
+  if (lbl) $('prog-lbl').textContent = lbl;
+  if (sub !== undefined) $('prog-sub').textContent = sub;
+}
+function setS(id, state) { $(id).className = 'st ' + (state||''); }
+
+/* ══════════════════════════════════════════
+   SAFE FETCH — never lets HTML reach JSON.parse()
+══════════════════════════════════════════ */
+async function safeJSON(url, options) {
+  let res;
+  try {
+    res = await fetch(url, options);
+  } catch(netErr) {
+    throw new Error('Network error — is the server running? (' + netErr.message + ')');
+  }
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) {
+    let body = '';
+    try { body = await res.text(); } catch(_e) {}
+    const plain = body.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0, 300);
+    throw new Error('Server ' + res.status + ': ' + (plain || 'Unknown error'));
+  }
+  let data;
+  try { data = await res.json(); }
+  catch(pe) { throw new Error('Bad JSON from server: ' + pe.message); }
+  if (!res.ok) {
+    throw new Error(data.error || data.message || 'HTTP ' + res.status);
+  }
+  return data;
+}
+
+/* ══════════════════════════════════════════
+   GENERATE
+══════════════════════════════════════════ */
+async function generate() {
+  const prompt = $('prompt').value.trim();
+  if (!prompt) { toast('Please enter a story prompt', 'err'); return; }
+
+  const style  = $('sel-style').value;
+  const tone   = $('sel-tone').value;
+  const panels = parseInt($('sel-panels').value);
+  const btn    = $('btn-gen');
+
+  btn.disabled = true;
+  btn.classList.add('loading');
+  startProg();
+
+  try {
+    const data = await safeJSON('/api/v2/generate-styled', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({prompt, style, tone, panels}),
+    });
+    endProg();
+    if (!data.success) throw new Error(data.error || 'Generation failed — no panels returned');
+    storyId = data.story_id;
+    renderComic(data.panels, style, tone, prompt);
+    toast('✓ Comic ready — ' + data.panels.length + ' panels', 'ok');
+  } catch(err) {
+    clearInterval(_tick);
+    $('prog').style.display = 'none';
+    toast('❌ ' + err.message, 'err');
+    console.error('[generate]', err);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
+}
+
+/* ══════════════════════════════════════════
+   RENDER COMIC
+══════════════════════════════════════════ */
+function renderComic(panels, style, tone, prompt) {
+  const layout = $('sel-layout').value;
+  const n      = panels.length;
+
+  $('mb-style').textContent  = '✦ ' + style.charAt(0).toUpperCase() + style.slice(1);
+  $('mb-tone').textContent   = tone.charAt(0).toUpperCase() + tone.slice(1);
+  $('mb-panels').textContent = n + ' panels';
+  $('metabar').style.display = 'flex';
+
+  // Story title from first panel
+  const storyTitle = prompt.length > 60 ? prompt.slice(0,57) + '…' : prompt;
+
+  // Layout logic
+  let gridClass, panelClasses;
+  if (layout === 'strip') {
+    gridClass = 'g-strip';
+    panelClasses = panels.map(() => 'cp-full');
+  } else if (layout === 'grid') {
+    gridClass = 'g-grid';
+    panelClasses = panels.map(() => 'cp-half');
+  } else {
+    // magazine: first panel full, then pairs
+    gridClass = 'g-magazine';
+    panelClasses = panels.map((_, i) => i === 0 ? 'cp-full' : 'cp-half');
+  }
+
+  const pipeline = ['NLP Story Engine','Image Retrieval','Dialogue Gen','Mood Analysis','PDF Export'];
+  const pills = pipeline.map(p => `<span class="ct-pill">${p}</span>`).join('');
+
+  const html = `
+    <div class="ctitle">
+      <div class="ct-eye">AI GRAPHIC NOVEL · ${style.toUpperCase()} · ${tone.toUpperCase()}</div>
+      <div class="ct-name">${esc(storyTitle)}</div>
+      <div class="ct-sub">${n} Panels · Generated by Groq LLaMA 3.3-70B · NLP Comic AI Studio</div>
+      <div class="ct-pipeline">${pills}</div>
+    </div>
+    <div class="ccanvas">
+      <div class="${gridClass}" id="comic-grid">
+        ${panels.map((p, i) => buildPanel(p, panelClasses[i], i)).join('')}
+      </div>
+    </div>`;
+
+  $('reader').innerHTML = html;
+  $('reader').style.display = 'block';
+  $('reader').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ══════════════════════════════════════════
+   BUILD PANEL
+══════════════════════════════════════════ */
+function buildPanel(p, cls, idx) {
+  const moodCol  = mc(p.mood || '');
+  const sfxHtml  = p.sound_effect ? `<div class="cp-sfx">${esc(p.sound_effect)}</div>` : '';
+  const capHtml  = p.caption      ? `<div class="cp-cap">${esc(p.caption)}</div>`      : '';
+  const dlgHtml  = p.dialogue     ? `<div class="cp-dlg">${esc(p.dialogue)}</div>`     : '';
+
+  // Image or skeleton
+  let imgHtml;
+  if (p.image_url && p.image_url.startsWith('data:')) {
+    imgHtml = `<img class="cp-img" src="${p.image_url}" alt="${esc(p.image_search_query)}" loading="lazy" onclick="openLB(this.src)">`;
+  } else if (p.image_url) {
+    imgHtml = `<img class="cp-img" src="${p.image_url}" alt="${esc(p.image_search_query)}" loading="lazy" onclick="openLB(this.src)" onerror="this.style.display='none'">`;
+  } else {
+    imgHtml = `<div class="cp-skel ${cls}"><div class="skel-ring"></div><span style="font-size:.75rem">No image</span></div>`;
+  }
+
+  // Full panels: expand by default. Half panels: collapse if >280 chars.
+  const storyLong = cls === 'cp-full'
+    ? (p.story || '').length > 800
+    : (p.story || '').length > 280;
+  const expanded  = !storyLong;
+  const moreBtn   = storyLong
+    ? `<button class="cp-more" onclick="toggleStory(${idx}, this)">${expanded ? '▲ Less' : '▼ Read more'}</button>`
+    : '';
+
+  return `
+<div class="cpanel ${cls}" style="--moodcol:${moodCol}">
+  <div class="cp-mbar" style="background:${moodCol}"></div>
+  <div class="cp-num">PANEL ${p.panel}</div>
+  ${sfxHtml}
+  <div style="position:relative">
+    ${imgHtml}
+    ${capHtml}
+  </div>
+  <div class="cp-body">
+    <div class="cp-title">${esc(p.title || 'Panel ' + p.panel)}</div>
+    <div class="cp-mood mc-${esc(p.mood || '')}" style="color:${moodCol}">${esc((p.mood||'').toUpperCase())}</div>
+    <div class="cp-sw">
+      <div class="cp-story${expanded ? ' exp' : ''}" id="cpst-${idx}">${esc(p.story || '')}</div>
+      ${moreBtn}
+    </div>
+    ${dlgHtml}
+  </div>
+  <div class="cp-foot">
+    <span class="cp-qtag">🔍 ${esc(p.image_search_query || '')}</span>
+    <button class="btn-retry" onclick="retryImg(this, '${escA(p.image_search_query||'')}', ${p.panel}, ${idx})">↻ New photo</button>
+  </div>
+</div>`;
+}
+
+/* ══════════════════════════════════════════
+   TOGGLE STORY
+══════════════════════════════════════════ */
+function toggleStory(idx, btn) {
+  const el = $('cpst-' + idx);
+  if (!el) return;
+  el.classList.toggle('exp');
+  btn.textContent = el.classList.contains('exp') ? '▲ Less' : '▼ Read more';
+}
+
+/* ══════════════════════════════════════════
+   RETRY IMAGE
+══════════════════════════════════════════ */
+async function retryImg(btn, query, panelNum, idx) {
+  btn.disabled = true;
+  btn.textContent = '↻ Loading…';
+
+  const panel  = btn.closest('.cpanel');
+  const oldImg = panel.querySelector('.cp-img, .cp-skel');
+  const cls    = panel.classList.contains('cp-full') ? 'cp-full' : 'cp-half';
+
+  const skel = document.createElement('div');
+  skel.className = 'cp-skel ' + cls;
+  skel.innerHTML = '<div class="skel-ring"></div><span style="font-size:.75rem">Finding image…</span>';
+  if (oldImg) oldImg.replaceWith(skel);
+
+  try {
+    const offset = panelNum * 7 + Math.floor(Math.random() * 30);
+    const data   = await safeJSON('/api/retry-image', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({image_prompt: query, panel_index: offset}),
+    });
+    if (data.success && data.image_url) {
+      const img     = document.createElement('img');
+      img.className = 'cp-img';
+      img.src       = data.image_url;
+      img.alt       = query;
+      img.loading   = 'lazy';
+      img.onclick   = () => openLB(data.image_url);
+      skel.replaceWith(img);
+    } else {
+      skel.innerHTML = '<span style="font-size:.75rem;color:#ef4444">⚠ No image found</span>';
+    }
+  } catch(e) {
+    skel.innerHTML = '<span style="font-size:.75rem;color:#ef4444">⚠ ' + e.message + '</span>';
+  }
+  btn.disabled    = false;
+  btn.textContent = '↻ New photo';
+}
+
+/* ══════════════════════════════════════════
+   LIGHTBOX
+══════════════════════════════════════════ */
+function openLB(src) {
+  $('lb-img').src = src;
+  $('lb').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLB() {
+  $('lb').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLB(); });
+
+/* ══════════════════════════════════════════
+   EXPORT
+══════════════════════════════════════════ */
+function doExport(fmt) {
+  if (!storyId) { toast('Generate a story first', 'err'); return; }
+  const btns = document.querySelectorAll('.btn-exp');
+  btns.forEach(b => b.disabled = true);
+  if (fmt === 'pdf') {
+    toast('📄 Building comic PDF… this may take a moment.', '');
+  } else {
+    toast('⬇ Preparing export…', '');
+  }
+  setTimeout(() => {
+    window.open('/api/v2/stories/' + storyId + '/export/' + fmt, '_blank');
+    setTimeout(() => btns.forEach(b => b.disabled = false), 2000);
+  }, 150);
+}
+
+/* ══════════════════════════════════════════
+   HISTORY
+══════════════════════════════════════════ */
+async function openHistory() {
+  const box  = $('histbox');
+  const grid = $('hgrid');
+  box.style.display = 'block';
+  grid.innerHTML    = '<p style="color:var(--t3)">Loading…</p>';
+  box.scrollIntoView({behavior:'smooth'});
+  try {
+    const data = await safeJSON('/api/v2/stories?limit=48');
+    const list = data.stories || [];
+    if (!list.length) {
+      grid.innerHTML = '<p style="color:var(--t3)">No stories yet — generate your first one!</p>';
+    } else {
+      grid.innerHTML = list.map(s => `
+        <div class="hcard" onclick="loadStory(${s.id})">
+          <div class="hc-prompt">${esc(s.user_prompt)}</div>
+          <div class="hc-tags">
+            <span class="hc-tag">${esc(s.style)}</span>
+            <span class="hc-tag">${esc(s.tone)}</span>
+            <span class="hc-tag">${s.num_panels} panels</span>
+            <span class="hc-tag">${(s.created_at||'').slice(0,10)}</span>
+          </div>
+        </div>`).join('');
+    }
+  } catch(e) {
+    grid.innerHTML = '<p style="color:var(--red)">Could not load history: ' + e.message + '</p>';
+  }
+}
+function closeHistory() {
+  $('histbox').style.display = 'none';
+}
+
+async function loadStory(id) {
+  try {
+    const data = await safeJSON('/api/v2/stories/' + id);
+    if (data.story) {
+      storyId = id;
+      $('prompt').value    = data.story.user_prompt || '';
+      $('sel-style').value = data.story.style || 'epic';
+      $('sel-tone').value  = data.story.tone  || 'formal';
+      updateCC();
+      closeHistory();
+      renderComic(data.story.panels, data.story.style, data.story.tone, data.story.user_prompt);
+    }
+  } catch(e) { toast('Could not load story: ' + e.message, 'err'); }
+}
+
+/* ══════════════════════════════════════════
+   KEYBOARD SHORTCUT
+══════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    generate();
+  }
+});
+
+</script>
+</body>
+</html>
